@@ -46,7 +46,7 @@
 
         .interactive { pointer-events: all; }
 
-        /* Cyberpunk UI Style (Mantido apenas para Game Over / Tutorial) */
+        /* Cyberpunk UI Style */
         .glass-panel {
             background: rgba(10, 10, 15, 0.95);
             border: 2px solid #ec4899;
@@ -92,7 +92,6 @@
             padding: 20px;
         }
 
-        /* Título Ajustado - Estilo Arcade Agressivo */
         h1.game-title {
             font-family: 'Bangers', 'Russo One', sans-serif;
             color: #fbbf24;
@@ -101,8 +100,8 @@
                 6px 6px 0px #ec4899, 
                 -4px -4px 0 #3b82f6, 
                 0 0 30px rgba(0,0,0,0.8);
-            margin-bottom: 3rem; /* Espaço maior */
-            font-size: clamp(4rem, 12vw, 9rem); /* Responsivo e GIGANTE */
+            margin-bottom: 3rem;
+            font-size: clamp(4rem, 12vw, 9rem);
             text-transform: uppercase;
             letter-spacing: 2px;
             transform: skew(-6deg) rotate(-3deg);
@@ -119,7 +118,6 @@
             margin-top: 10px;
         }
 
-        /* Container dos inputs sem moldura */
         .menu-controls-container {
             width: 100%;
             max-width: 500px;
@@ -195,7 +193,6 @@
         .btn-start:hover { filter: brightness(1.2); transform: scale(1.05) skew(-2deg); }
         .btn-start:active { transform: scale(0.98) translateY(5px); }
 
-        /* Tutorial Styling */
         .tutorial-list {
             text-align: left;
             color: #ccc;
@@ -220,7 +217,6 @@
             position: relative;
             overflow: hidden;
         }
-        /* Face normal de derrota */
         .defeat-face {
             position: absolute; top: 20px; left: 30px;
             width: 60px; height: 70px; background: #eab308;
@@ -234,10 +230,8 @@
         .defeat-teeth { position: absolute; top: 55px; left: 20px; width: 20px; height: 5px; background: #000; }
         .defeat-tooth { position: absolute; top: 0; left: 5px; width: 4px; height: 4px; background: #fff; }
 
-        /* Arte da Explosão (Pistão Quebrado) */
         .defeat-explosion {
-            display: none; /* Escondido por padrão */
-            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
             background: #330000;
         }
         .defeat-explosion.active { display: block; }
@@ -285,6 +279,19 @@
             font-size: 0.8rem; text-shadow: 2px 2px 0 #000;
             pointer-events: none; z-index: 10;
         }
+        
+        /* Contagem regressiva no centro */
+        .hud-center {
+            position: absolute; top: 20px; left: 50%; transform: translateX(-50%);
+            color: white; font-family: 'Russo One', sans-serif;
+            font-size: 1.5rem; text-shadow: 2px 2px 0 #000;
+            pointer-events: none; z-index: 10;
+            text-align: center;
+        }
+        .rush-timer { color: #fff; }
+        .rush-timer.urgent { color: #ef4444; animation: blink 0.2s infinite alternate; }
+        @keyframes blink { from { opacity: 1; } to { opacity: 0.5; } }
+
         .hud-right {
             position: absolute; top: 70px; right: 20px;
             color: white; font-family: 'Press Start 2P', cursive;
@@ -308,21 +315,22 @@
         }
         .rev-label { font-size: 0.6rem; color: #ec4899; display: block; margin-bottom: 2px; }
 
-        .btn-mute {
-            position: absolute; top: 20px; right: 20px;
+        .btn-icon {
+            position: absolute; top: 20px;
             background: rgba(0,0,0,0.5); border: 2px solid #fff; color: white;
             width: 40px; height: 40px; font-size: 1.2rem; cursor: pointer;
             z-index: 30; display: flex; align-items: center; justify-content: center;
             backdrop-filter: blur(4px);
         }
+        .btn-mute { right: 20px; }
+        .btn-zoom { right: 70px; } /* Ao lado do mute */
 
-        /* MOBILE REV BUTTON - MENOR E NO CANTO */
         .mobile-rev-btn {
-            display: none; /* Escondido no PC */
+            display: none;
             position: absolute;
-            bottom: 50px; /* Mais pra cima */
-            right: 20px; /* Canto direito */
-            width: 100px; /* Menor */
+            bottom: 50px;
+            right: 20px;
+            width: 100px;
             height: 100px;
             border-radius: 50%;
             background: radial-gradient(circle, #fbbf24 30%, #b45309 100%);
@@ -345,11 +353,9 @@
             filter: brightness(0.8);
         }
         @media (max-width: 1024px) {
-            /* Mostra em tablets e celulares */
             .mobile-rev-btn { display: flex; }
         }
 
-        /* Rush Hour Alert */
         .rush-alert {
             position: absolute; top: 30%; width: 100%; text-align: center;
             font-family: 'Russo One', sans-serif; font-style: italic; font-size: 3rem; color: #ec4899;
@@ -371,9 +377,10 @@
 <div id="game-container">
     <canvas id="gameCanvas"></canvas>
     
-    <button id="muteBtn" class="btn-mute hidden" onclick="toggleMute()">🔊</button>
+    <!-- Botões Superiores -->
+    <button id="zoomBtn" class="btn-icon btn-zoom hidden" onclick="toggleZoom()">🔎</button>
+    <button id="muteBtn" class="btn-icon btn-mute hidden" onclick="toggleMute()">🔊</button>
     
-    <!-- Botão de Mobile (Cortar Giro) - Ajustado -->
     <button id="mobileRevBtn" class="mobile-rev-btn hidden">🔥<br>CORTA<br>GIRO</button>
 
     <div id="rushAlert" class="rush-alert">⚠ HORA DO RUSH ⚠<br><span style="font-size: 1.5rem; color: #fff;">SEGURA PEÃO!</span></div>
@@ -382,6 +389,11 @@
         <div style="margin-bottom: 8px;">TEMPO: <span id="scoreDisplay" style="color:#ec4899">00:00</span></div>
         <div style="margin-bottom: 8px;">CARROS: <span id="overtakeDisplay" style="color:#fbbf24">0</span></div>
         <div>VELOC: <span id="speedDisplay">0</span> KM/H</div>
+    </div>
+
+    <!-- Countdown Display -->
+    <div id="rushCountdownDisplay" class="hud-center hidden">
+        RUSH EM: <span id="rushTimer" class="rush-timer">30</span>s
     </div>
     
     <div id="revHud" class="hud-right hidden">
@@ -395,7 +407,6 @@
     <div id="startScreen" class="ui-layer interactive">
         <div class="cyber-grid"></div>
         
-        <!-- WRAPPER FULL SCREEN - SEM MOLDURA -->
         <div class="start-menu-wrapper">
             <h1 class="game-title">
                 MARCHA NAS<br>
@@ -450,13 +461,17 @@
                     ☠️ <span class="key-highlight">PERIGO</span><br>
                     Não segure o corte de giro por muito tempo se a barra acabar, ou <span style="color:#ef4444">O MOTOR EXPLODE!</span>
                 </div>
+                <div class="tutorial-item">
+                    🕳️ <span class="key-highlight">BURACOS</span><br>
+                    Evite os buracos na pista, eles te freiam bruscamente!
+                </div>
             </div>
 
             <button class="btn-start" style="margin-top:0" onclick="realStartGame()">BORA!</button>
         </div>
     </div>
 
-    <!-- Game Over Screen (Street Fighter Style) -->
+    <!-- Game Over Screen -->
     <div id="gameOverScreen" class="ui-layer interactive hidden">
         <div class="glass-panel" style="border-color: #ef4444; width: 400px;">
             <div class="speech-bubble" id="gameOverQuote">
@@ -464,7 +479,6 @@
             </div>
             
             <div class="defeat-portrait">
-                <!-- Normal Defeat -->
                 <div class="defeat-face" id="defeatNormal">
                     <div class="defeat-visor"></div>
                     <div class="defeat-crack"></div>
@@ -473,7 +487,6 @@
                     <div class="defeat-eye-bruise"></div>
                     <div class="defeat-teeth"><div class="defeat-tooth"></div></div>
                 </div>
-                <!-- Explosion Defeat -->
                 <div class="defeat-explosion" id="defeatExplosion">
                     <div class="explosion-fire"></div>
                     <div class="piston-rod"></div>
@@ -507,10 +520,10 @@
     const BASE_CONFIG = {
         laneWidth: 100,
         roadWidth: 400,
-        zoom: 1.25,
+        zoom: 1.25, // Zoom padrão (Próximo)
         rushHourTime: 30000,
-        revRechargeRate: 15, // per second
-        revDrainRate: 50 // per second
+        revRechargeRate: 15, 
+        revDrainRate: 50
     };
 
     let CONFIG = { ...BASE_CONFIG };
@@ -524,12 +537,14 @@
     let state = {
         isRunning: false,
         isMuted: false,
+        isZoomedOut: false, // Controle do Zoom
         lastTime: 0,
         score: 0,
         overtakenCount: 0,
         speed: 0, 
         roadOffset: 0,
         entities: [],
+        potholes: [], 
         scenery: [],
         playerName: "PLAYER",
         playerBagColor: "#ef4444",
@@ -579,6 +594,7 @@
     let engineGain = null;
     let masterGain = null;
     let revInterval = null;
+    let animationId = null; 
 
     function initAudio() {
         if (!audioCtx) {
@@ -611,6 +627,15 @@
         const btn = document.getElementById('muteBtn');
         btn.textContent = state.isMuted ? '🔇' : '🔊';
         if (masterGain) masterGain.gain.setTargetAtTime(state.isMuted ? 0 : 0.8, audioCtx.currentTime, 0.1);
+    }
+
+    function toggleZoom() {
+        state.isZoomedOut = !state.isZoomedOut;
+        const btn = document.getElementById('zoomBtn');
+        // Alterna entre zoom normal (1.25) e zoom out (0.9)
+        CONFIG.zoom = state.isZoomedOut ? 0.9 : 1.25;
+        // Feedback visual no botão (opcional, pode mudar o ícone)
+        // btn.textContent = state.isZoomedOut ? '➕' : '🔎';
     }
 
     function updateEngineSound() {
@@ -682,6 +707,14 @@
             gain.gain.exponentialRampToValueAtTime(0.001, now + 1.0);
             osc.start(now);
             osc.stop(now + 1.0);
+        } else if (type === 'bump') {
+            osc.type = 'square';
+            osc.frequency.setValueAtTime(100, now);
+            osc.frequency.exponentialRampToValueAtTime(50, now + 0.1);
+            gain.gain.setValueAtTime(0.3, now);
+            gain.gain.exponentialRampToValueAtTime(0.01, now + 0.1);
+            osc.start(now);
+            osc.stop(now + 0.1);
         }
     }
 
@@ -691,6 +724,26 @@
         constructor(x, y, w, h) {
             this.x = x; this.y = y; this.w = w; this.h = h;
             this.speed = 0;
+        }
+    }
+
+    class Pothole extends Entity {
+        constructor(x, y) {
+            super(x, y, 40, 40);
+            this.active = true;
+        }
+        update(dt) {
+            this.y += state.speed * dt;
+        }
+        draw(ctx) {
+            if (!this.active) return;
+            ctx.fillStyle = '#0f0f0f'; 
+            ctx.beginPath();
+            ctx.ellipse(this.x + this.w/2, this.y + this.h/2, this.w/2, this.h/3, 0, 0, Math.PI*2);
+            ctx.fill();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.stroke();
         }
     }
 
@@ -735,7 +788,6 @@
             if (input.brake) state.speed -= 2000 * dt;
             state.speed = Math.max(0, Math.min(state.speed, activeMaxSpeed));
 
-            // REV LOGIC
             if (input.rev) {
                 if (state.revCharge > 0) {
                     state.isRevving = true;
@@ -744,9 +796,8 @@
                     state.cameraShake = 5; 
                     state.engineOverheatTimer = 0; 
                     
-                    // Trigger Random Speech
                     state.speechTimer += dt;
-                    if (state.speechTimer > 0.8) { // A cada 0.8s
+                    if (state.speechTimer > 0.8) {
                         if (Math.random() < 0.5) {
                              const txt = REV_SHOUTS[Math.floor(Math.random() * REV_SHOUTS.length)];
                              state.activeSpeech = { text: txt, time: 1.0, x: this.x + 60, y: this.y - 20 };
@@ -762,8 +813,7 @@
                     state.engineOverheatTimer += dt;
                     state.cameraShake = Math.random() * 5; 
                     
-                    // Explosion Timer Reduced to 2s
-                    if (state.engineOverheatTimer > 2) {
+                    if (state.engineOverheatTimer > 0.25) {
                         gameOver('explosion');
                         return;
                     }
@@ -777,10 +827,9 @@
             }
             state.revCharge = Math.max(0, Math.min(100, state.revCharge));
 
-            // Speech Bubble decay
             if (state.activeSpeech) {
                 state.activeSpeech.time -= dt;
-                state.activeSpeech.y -= 20 * dt; // Float up
+                state.activeSpeech.y -= 20 * dt;
                 if (state.activeSpeech.time <= 0) state.activeSpeech = null;
             }
 
@@ -844,7 +893,6 @@
 
             ctx.restore();
 
-            // Draw Speech Bubble
             if (state.activeSpeech) {
                 ctx.save();
                 ctx.font = "bold 14px 'Press Start 2P'";
@@ -995,19 +1043,28 @@
     }
 
     function realStartGame() {
+        // Matar loop antigo se existir
+        if (animationId) {
+            cancelAnimationFrame(animationId);
+            animationId = null;
+        }
+
         document.getElementById('tutorialScreen').classList.add('hidden');
         document.getElementById('gameOverScreen').classList.add('hidden');
         document.getElementById('hud').classList.remove('hidden');
         document.getElementById('revHud').classList.remove('hidden'); 
         document.getElementById('muteBtn').classList.remove('hidden');
+        document.getElementById('zoomBtn').classList.remove('hidden'); // Show Zoom Button
         document.getElementById('mobileRevBtn').classList.remove('hidden'); 
         document.getElementById('rushAlert').classList.remove('show');
+        document.getElementById('rushCountdownDisplay').classList.remove('hidden'); 
         
         initAudio();
         reset();
         state.isRunning = true;
         state.lastTime = performance.now();
-        requestAnimationFrame(loop);
+        // Iniciar novo loop
+        loop(performance.now());
     }
 
     function reset() {
@@ -1015,6 +1072,7 @@
         state.overtakenCount = 0; 
         state.speed = 0;
         state.entities = [];
+        state.potholes = [];
         state.scenery = [];
         state.rushHourActive = false;
         state.gameTime = 0;
@@ -1022,6 +1080,8 @@
         state.revCharge = 100;
         state.engineOverheatTimer = 0;
         state.activeSpeech = null;
+        state.isZoomedOut = false; 
+        CONFIG.zoom = BASE_CONFIG.zoom;
         
         player = new Player();
         player.x = (state.width / 2) - (player.w / 2);
@@ -1038,6 +1098,7 @@
         const diff = DIFFICULTIES[state.difficulty];
         let chance = state.rushHourActive ? diff.rushRate : diff.spawnRate;
 
+        // Spawn Cars
         if (Math.random() < chance) {
             const lane = Math.floor(Math.random() * 4);
             const rX = (state.width/2) - (CONFIG.roadWidth/2);
@@ -1050,6 +1111,17 @@
 
             const overlap = state.entities.some(e => Math.abs(e.x - enemy.x) < 50 && Math.abs(e.y - enemy.y) < 300);
             if (!overlap) state.entities.push(enemy);
+        }
+
+        // Spawn Potholes (Less frequent)
+        if (Math.random() < 0.005) { 
+            const lane = Math.floor(Math.random() * 4);
+            const rX = (state.width/2) - (CONFIG.roadWidth/2);
+            const x = rX + (lane * CONFIG.laneWidth) + (CONFIG.laneWidth/2) - 20;
+            
+            const pot = new Pothole(x, -300);
+            const overlap = state.entities.some(e => Math.abs(e.x - pot.x) < 50 && Math.abs(e.y - pot.y) < 200);
+            if(!overlap) state.potholes.push(pot);
         }
     }
 
@@ -1070,17 +1142,49 @@
         
         state.dayTime = (Math.sin(state.gameTime * 0.1) + 1) / 2;
 
-        if (!state.rushHourActive && state.score > CONFIG.rushHourTime) {
-            state.rushHourActive = true;
-            document.getElementById('rushAlert').classList.add('show');
-            setTimeout(() => document.getElementById('rushAlert').classList.remove('show'), 4000);
-            playSound('blinker');
+        // Rush Hour Logic
+        const timeToRush = Math.max(0, CONFIG.rushHourTime - state.score);
+        const secondsToRush = Math.ceil(timeToRush / 1000);
+        
+        const rushTimerEl = document.getElementById('rushTimer');
+        if(timeToRush > 0) {
+            rushTimerEl.innerText = secondsToRush;
+            document.getElementById('rushCountdownDisplay').classList.remove('hidden');
+            if(secondsToRush <= 5) rushTimerEl.classList.add('urgent');
+            else rushTimerEl.classList.remove('urgent');
+        } else {
+            document.getElementById('rushCountdownDisplay').classList.add('hidden');
+            if (!state.rushHourActive) {
+                state.rushHourActive = true;
+                document.getElementById('rushAlert').classList.add('show');
+                setTimeout(() => document.getElementById('rushAlert').classList.remove('show'), 4000);
+                playSound('blinker');
+            }
         }
 
         player.update(dt);
         updateEngineSound();
         spawnTraffic();
         spawnScenery(dt);
+
+        // Update Potholes
+        for (let i = state.potholes.length - 1; i >= 0; i--) {
+            let p = state.potholes[i];
+            p.update(dt);
+            
+            // Collision Player vs Pothole
+            if (p.active && 
+                player.x < p.x + p.w && player.x + player.w > p.x &&
+                player.y < p.y + p.h && player.y + player.h > p.y) {
+                
+                p.active = false; // Disable pothole so we don't hit it every frame
+                state.speed *= 0.6; // Brake hard
+                state.cameraShake = 15;
+                playSound('bump');
+            }
+
+            if (p.y > state.height + 100) state.potholes.splice(i, 1);
+        }
 
         for (let i = state.entities.length - 1; i >= 0; i--) {
             let e = state.entities[i];
@@ -1170,6 +1274,9 @@
         }
         ctx.stroke();
 
+        // Draw Potholes
+        state.potholes.forEach(p => p.draw(ctx));
+
         state.entities.sort((a,b) => a.y - b.y);
         state.entities.forEach(e => e.draw(ctx));
         player.draw(ctx);
@@ -1203,6 +1310,12 @@
         state.isRunning = false;
         state.cameraShake = 20;
         
+        // Mata o loop imediatamente
+        if (animationId) {
+            cancelAnimationFrame(animationId);
+            animationId = null;
+        }
+        
         stopRevSound();
         if (engineGain) engineGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.1);
         
@@ -1233,8 +1346,10 @@
         
         document.getElementById('hud').classList.add('hidden');
         document.getElementById('revHud').classList.add('hidden');
+        document.getElementById('zoomBtn').classList.add('hidden');
         document.getElementById('mobileRevBtn').classList.add('hidden');
         document.getElementById('rushAlert').classList.remove('show');
+        document.getElementById('rushCountdownDisplay').classList.add('hidden');
         document.getElementById('gameOverScreen').classList.remove('hidden');
     }
 
@@ -1247,10 +1362,13 @@
     }
 
     function loop(time) {
+        if (!state.isRunning) return; // Segurança extra
+
         const dt = Math.min((time - state.lastTime) / 1000, 0.1);
         state.lastTime = time;
-        if(state.isRunning) { update(dt); draw(); }
-        requestAnimationFrame(loop);
+        update(dt);
+        draw();
+        animationId = requestAnimationFrame(loop);
     }
 
     // Inputs
