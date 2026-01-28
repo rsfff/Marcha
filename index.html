@@ -521,7 +521,7 @@
         laneWidth: 100,
         roadWidth: 400,
         zoom: 1.25, // Zoom padrão (Próximo)
-        rushHourTime: 30000,
+        rushHourTime: 10000, // Reduzido para 10 segundos
         revRechargeRate: 15, 
         revDrainRate: 50
     };
@@ -529,9 +529,10 @@
     let CONFIG = { ...BASE_CONFIG };
 
     const DIFFICULTIES = {
-        easy: { spawnRate: 0.005, rushRate: 0.025, aggression: 0.001, speedMod: 0.8, trafficSpeed: 0.6 },
-        medium: { spawnRate: 0.012, rushRate: 0.06, aggression: 0.008, speedMod: 1.0, trafficSpeed: 0.85 },
-        hard: { spawnRate: 0.018, rushRate: 0.15, aggression: 0.03, speedMod: 1.2, trafficSpeed: 1.1 }
+        // Taxas de spawn reduzidas levemente para facilitar
+        easy: { spawnRate: 0.004, rushRate: 0.02, aggression: 0.001, speedMod: 0.8, trafficSpeed: 0.6 },
+        medium: { spawnRate: 0.010, rushRate: 0.05, aggression: 0.008, speedMod: 1.0, trafficSpeed: 0.85 },
+        hard: { spawnRate: 0.016, rushRate: 0.12, aggression: 0.03, speedMod: 1.2, trafficSpeed: 1.1 }
     };
 
     let state = {
@@ -554,13 +555,26 @@
         cameraShake: 0,
         rushHourActive: false,
         sceneryTimer: 0,
-        dayTime: 0,
         gameTime: 0,
         revCharge: 100,
         isRevving: false,
         engineOverheatTimer: 0,
         activeSpeech: null,
-        speechTimer: 0
+        speechTimer: 0,
+        // Weather & Day/Night
+        dayTime: 0, // 0 = Dia, 1 = Noite
+        targetDayTime: 0,
+        dayCycleTimer: 0,
+        rainCycleTimer: 0,
+        rainDurationTimer: 0,
+        isRaining: false,
+        rainDrops: [],
+        firstRainCheck: true, // Garante primeira chuva
+        // Fog System
+        fogCycleTimer: 0,
+        fogDurationTimer: 0,
+        isFoggy: false,
+        firstFogCheck: true // Garante primeira neblina
     };
 
     const input = { up: false, down: false, left: false, right: false, brake: false, rev: false };
@@ -1076,7 +1090,25 @@
         state.scenery = [];
         state.rushHourActive = false;
         state.gameTime = 0;
-        state.dayTime = 0;
+        
+        // Reset Day/Night & Weather
+        state.dayTime = 0; 
+        state.targetDayTime = 0;
+        state.dayCycleTimer = 0;
+        
+        // Reset Rain
+        state.rainCycleTimer = 0;
+        state.rainDurationTimer = 0;
+        state.isRaining = false;
+        state.rainDrops = [];
+        state.firstRainCheck = true; 
+
+        // Reset Fog
+        state.fogCycleTimer = 0;
+        state.fogDurationTimer = 0;
+        state.isFoggy = false;
+        state.firstFogCheck = true;
+
         state.revCharge = 100;
         state.engineOverheatTimer = 0;
         state.activeSpeech = null;
@@ -1114,7 +1146,7 @@
         }
 
         // Spawn Potholes (Less frequent)
-        if (Math.random() < 0.005) { 
+        if (Math.random() < 0.002) { // Reduzido a frequência de buracos
             const lane = Math.floor(Math.random() * 4);
             const rX = (state.width/2) - (CONFIG.roadWidth/2);
             const x = rX + (lane * CONFIG.laneWidth) + (CONFIG.laneWidth/2) - 20;
@@ -1140,7 +1172,95 @@
         state.score += dt * 1000;
         state.gameTime += dt;
         
-        state.dayTime = (Math.sin(state.gameTime * 0.1) + 1) / 2;
+        // --- Day/Night Cycle Logic ---
+        state.dayCycleTimer += dt;
+        if (state.dayCycleTimer > 20) {
+            state.dayCycleTimer = 0;
+            state.targetDayTime = Math.random() > 0.5 ? 1 : 0; // Randomly switch target
+        }
+        // Smooth transition
+        const diff = state.targetDayTime - state.dayTime;
+        if (Math.abs(diff) > 0.01) {
+            state.dayTime += diff * dt * 0.5; // Slow transition speed
+        } else {
+            state.dayTime = state.targetDayTime;
+        }
+
+        // --- Rain Logic ---
+        state.rainCycleTimer += dt;
+        if (state.rainCycleTimer > 25) { // Adjusted to 25s
+            state.rainCycleTimer = 0;
+            let rainChance = 0.5;
+            if (state.firstRainCheck) {
+                rainChance = 1.1; // Guaranteed first time
+                state.firstRainCheck = false;
+            }
+
+            if (Math.random() < rainChance) {
+                state.isRaining = true;
+                state.rainDurationTimer = 0;
+                // Init some drops
+                for(let i=0; i<50; i++) {
+                    state.rainDrops.push({
+                        x: Math.random() * state.width,
+                        y: Math.random() * state.height,
+                        l: Math.random() * 20 + 10,
+                        v: Math.random() * 500 + 800
+                    });
+                }
+            }
+        }
+
+        if (state.isRaining) {
+            state.rainDurationTimer += dt;
+            if (state.rainDurationTimer > 10) {
+                state.isRaining = false;
+                state.rainDrops = [];
+            }
+            // Update drops
+            // Add new drops if needed to maintain density
+            if (state.rainDrops.length < 100) {
+                 state.rainDrops.push({
+                    x: Math.random() * state.width,
+                    y: -50,
+                    l: Math.random() * 20 + 10,
+                    v: Math.random() * 500 + 800
+                });
+            }
+            state.rainDrops.forEach(d => {
+                d.y += d.v * dt;
+                // Wind effect based on speed
+                d.x -= (state.speed * 0.05) * dt; 
+                if (d.y > state.height) {
+                    d.y = -50;
+                    d.x = Math.random() * state.width + (state.speed * 0.1); // Compensate for wind drift
+                }
+            });
+        }
+
+        // --- Fog Logic ---
+        state.fogCycleTimer += dt;
+        if (state.fogCycleTimer > 40) {
+            state.fogCycleTimer = 0;
+            let fogChance = 0.5;
+            if (state.firstFogCheck) {
+                fogChance = 1.1; // Guaranteed first time
+                state.firstFogCheck = false;
+            }
+
+            if (Math.random() < fogChance) {
+                state.isFoggy = true;
+                state.fogDurationTimer = 0;
+            }
+        }
+
+        if (state.isFoggy) {
+            state.fogDurationTimer += dt;
+            if (state.fogDurationTimer > 10) {
+                state.isFoggy = false;
+            }
+        }
+
 
         // Rush Hour Logic
         const timeToRush = Math.max(0, CONFIG.rushHourTime - state.score);
@@ -1286,7 +1406,25 @@
             ctx.fillRect(rX - 50, -500, CONFIG.roadWidth + 100, state.height + 1000);
         }
 
+        // --- DRAW RAIN ---
+        if (state.isRaining) {
+            ctx.strokeStyle = 'rgba(173, 216, 230, 0.6)';
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            state.rainDrops.forEach(d => {
+                ctx.moveTo(d.x, d.y);
+                ctx.lineTo(d.x - (state.speed * 0.01), d.y + d.l);
+            });
+            ctx.stroke();
+        }
+
         ctx.restore();
+
+        // --- DRAW FOG (Overlay) ---
+        if (state.isFoggy) {
+            ctx.fillStyle = 'rgba(200, 220, 230, 0.5)'; // Névoa branca azulada
+            ctx.fillRect(0, 0, state.width, state.height);
+        }
 
         const t = new Date(state.score);
         document.getElementById('scoreDisplay').innerText = 
